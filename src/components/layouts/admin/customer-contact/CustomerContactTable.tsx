@@ -213,6 +213,7 @@ const StatusBadge = ({ status }: { status: OrderStatus }) => {
     CANCELLED: 'bg-red-500/10 text-red-600 border-red-500/20',
 
     PARTIAL: 'bg-purple-500/10 text-purple-600 border-purple-500/20',
+    BOOKED: 'bg-cyan-50 text-cyan-700 border-cyan-200',
   };
 
   return (
