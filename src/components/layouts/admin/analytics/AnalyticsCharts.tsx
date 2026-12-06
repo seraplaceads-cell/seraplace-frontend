@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import React, { useMemo } from 'react';
@@ -39,6 +40,7 @@ const STATUS_COLORS: Record<OrderStatus, string> = {
   DELIVERED: '#10b981',
   CANCELLED: '#ef4444',
   PARTIAL: '#8b5cf6',
+  BOOKED: '#eab308',
 };
 
 //  HELPERS
