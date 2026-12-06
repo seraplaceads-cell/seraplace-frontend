@@ -5,14 +5,17 @@ import { Loader2, Printer } from 'lucide-react';
 
 import { updateOrderStatus } from '@/services/orders.service';
 
-import { OrderStatus } from '@/types/orders';
+import { Order, OrderStatus } from '@/types/orders';
+import { resetBooking } from '@/services/statfast.service';
+import { toast } from 'sonner';
 
 interface OrderActionsProps {
   orderId: string;
   currentStatus: OrderStatus;
+  order: Order;
 }
 
-const OrderActions = ({ orderId, currentStatus }: OrderActionsProps) => {
+const OrderActions = ({ orderId, currentStatus, order }: OrderActionsProps) => {
   const [status, setStatus] = useState<OrderStatus>(currentStatus);
 
   const [loading, setLoading] = useState(false);
@@ -37,6 +40,18 @@ const OrderActions = ({ orderId, currentStatus }: OrderActionsProps) => {
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleResetSteadfast = async (orderId: string) => {
+    try {
+      setLoading(true);
+      await resetBooking(orderId);
+      toast.success('Steadfast booking reset successfully');
+    } catch (error) {
+      toast.error('Failed to reset Steadfast booking');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -69,6 +84,13 @@ const OrderActions = ({ orderId, currentStatus }: OrderActionsProps) => {
       >
         <Printer className="h-4 w-4" />
         Print
+      </button>
+
+      <button
+        className="inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-medium hover:opacity-90 bg-primary text-primary-foreground cursor-pointer"
+        onClick={() => handleResetSteadfast(order.id)}
+      >
+        Reset Booking
       </button>
     </div>
   );

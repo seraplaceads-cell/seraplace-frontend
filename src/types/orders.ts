@@ -48,7 +48,8 @@ export type OrderStatus =
   | 'SHIPPED'
   | 'DELIVERED'
   | 'CANCELLED'
-  | 'PARTIAL';
+  | 'PARTIAL'
+  | 'BOOKED';
 
 export interface OrderItem {
   id: string;
@@ -95,6 +96,17 @@ export interface Order {
 
   items: OrderItem[];
   user: OrderUser;
+
+  courierName?: string | null;
+  consignmentId?: string | null;
+  trackingCode?: string | null;
+  courierStatus?: string | null;
+
+  courierBookingState?: string | null;
+  courierCreatedAt?: string | null;
+  courierLastSyncedAt?: string | null;
+
+  stockRestoredAt?: string | null;
 }
 
 export interface OrdersMeta {

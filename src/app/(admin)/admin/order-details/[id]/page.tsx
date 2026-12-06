@@ -71,7 +71,11 @@ const OrderDetailsPage = async ({ params }: OrderDetailsPageProps) => {
           <p className="text-sm text-muted-foreground">Order #{order.id}</p>
         </div>
 
-        <OrderActions orderId={order.id} currentStatus={order.status} />
+        <OrderActions
+          order={order}
+          orderId={order.id}
+          currentStatus={order.status}
+        />
       </div>
 
       {/* Printable Content */}

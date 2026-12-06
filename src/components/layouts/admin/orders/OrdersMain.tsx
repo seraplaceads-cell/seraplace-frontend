@@ -15,13 +15,17 @@ import CustomerContactTable from './CustomerContactTable';
 import OrderSummary from '../shared/orders/OrderSummary';
 import OrderDetailsModal from '../shared/orders/OrderDetailsModal';
 import { toast } from 'sonner';
+import { createSteadfastParcel } from '@/services/statfast.service';
+import { Loader2, Truck } from 'lucide-react';
 
 const ITEMS_PER_PAGE = 10;
 
 const OrdersMain = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [bookingLoading, setBookingLoading] = useState(false);
 
+  console.log(orders);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<OrderStatus | 'ALL'>('ALL');
 
@@ -365,6 +369,66 @@ const OrdersMain = () => {
     URL.revokeObjectURL(url);
   };
 
+  // BOOK STEADFAST PARCEL
+  const handleBookCourier = async () => {
+    if (!selectedIds.length) {
+      toast.error('Please select at least one order');
+      return;
+    }
+
+    const eligibleOrders = orders.filter(
+      order =>
+        selectedIds.includes(order.id) &&
+        !order.consignmentId &&
+        order.courierBookingState !== 'BOOKING',
+    );
+
+    if (!eligibleOrders.length) {
+      toast.error('Selected orders are already booked or unavailable');
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Are you sure you want to book ${eligibleOrders.length} order(s) with Steadfast?`,
+    );
+
+    if (!confirmed) return;
+
+    setBookingLoading(true);
+
+    let successCount = 0;
+    let failedCount = 0;
+
+    try {
+      for (const order of eligibleOrders) {
+        try {
+          await createSteadfastParcel(order.id);
+          successCount++;
+        } catch (error) {
+          console.error(`Booking failed for order ${order.id}`, error);
+          failedCount++;
+        }
+      }
+
+      if (successCount > 0) {
+        toast.success(`${successCount} parcel(s) booked successfully`);
+      }
+
+      if (failedCount > 0) {
+        toast.error(`${failedCount} parcel(s) failed to book`);
+      }
+
+      setSelectedIds([]);
+
+      await fetchOrders();
+    } catch (error) {
+      console.error(error);
+      toast.error('Courier booking failed');
+    } finally {
+      setBookingLoading(false);
+    }
+  };
+
   // UI
 
   return (
@@ -380,6 +444,33 @@ const OrdersMain = () => {
         onCopyPhones={handleCopyPhones}
         onExportCSV={handleExportCSV}
       />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background p-4">
+        <div>
+          <p className="font-semibold">
+            {selectedIds.length} order(s) selected
+          </p>
+
+          <p className="text-sm text-muted-foreground">
+            Select orders and book parcels with Steadfast.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleBookCourier}
+          disabled={bookingLoading || selectedIds.length === 0}
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {bookingLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Truck className="h-4 w-4" />
+          )}
+
+          {bookingLoading ? 'Booking Parcels...' : 'Book Courier'}
+        </button>
+      </div>
 
       <OrderSummary {...summary} />
 

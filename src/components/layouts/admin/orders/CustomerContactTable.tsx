@@ -113,6 +113,7 @@ const CustomerContactTable = ({
                 <th className="px-4 py-3 text-right">Total</th>
 
                 <th className="px-4 py-3 text-center">Status</th>
+                <th className="px-4 py-3 text-center">Courier</th>
 
                 <th className="px-4 py-3 text-left">Note</th>
 
@@ -162,7 +163,6 @@ const CustomerContactTable = ({
                         aria-label={`Select order ${order.id}`}
                       />
                     </td>
-
                     {/* CUSTOMER */}
                     <td className="px-4 py-4">
                       <div className="max-w-[180px]">
@@ -175,7 +175,6 @@ const CustomerContactTable = ({
                         </p>
                       </div>
                     </td>
-
                     {/* PHONE */}
                     <td className="px-4 py-4">
                       <div className="flex items-center gap-2">
@@ -196,7 +195,6 @@ const CustomerContactTable = ({
                         )}
                       </div>
                     </td>
-
                     {/* ADDRESS */}
                     <td className="px-4 py-4">
                       <div className="max-w-[230px] space-y-1">
@@ -225,7 +223,6 @@ const CustomerContactTable = ({
                         </span>
                       </div>
                     </td>
-
                     {/* PRODUCTS */}
                     <td className="px-4 py-4">
                       {order.items && order.items.length > 0 ? (
@@ -269,21 +266,18 @@ const CustomerContactTable = ({
                         </span>
                       )}
                     </td>
-
                     {/* QUANTITY */}
                     <td className="px-4 py-4 text-center">
                       <span className="inline-flex min-w-8 items-center justify-center rounded-md bg-muted px-2 py-1 font-semibold">
                         {totalQuantity}
                       </span>
                     </td>
-
                     {/* TOTAL */}
                     <td className="px-4 py-4 text-right">
                       <span className="whitespace-nowrap font-bold">
                         ৳{Number(order.total || 0).toLocaleString('en-BD')}
                       </span>
                     </td>
-
                     {/* STATUS */}
                     <td
                       className="px-4 py-4 text-center"
@@ -312,6 +306,7 @@ const CustomerContactTable = ({
                           <option value="DELIVERED">Delivered</option>
                           <option value="CANCELLED">Cancelled</option>
                           <option value="PARTIAL">Partial</option>
+                          <option value="BOOKED">Booked</option>
                         </select>
 
                         {isUpdating ? (
@@ -320,6 +315,44 @@ const CustomerContactTable = ({
                           <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2" />
                         )}
                       </div>
+                    </td>
+
+                    {/* COURIER */}
+                    <td
+                      className="px-4 py-4 text-center"
+                      onClick={stopRowNavigation}
+                    >
+                      <span
+                        className={`inline-flex min-w-[110px] items-center justify-center gap-2 rounded-sm px-3 py-1.5 text-[11px] font-semibold ring-1 ring-inset ${
+                          order.courierBookingState === 'BOOKED'
+                            ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20'
+                            : order.courierBookingState === 'BOOKING'
+                              ? 'bg-blue-50 text-blue-700 ring-blue-600/20'
+                              : order.courierBookingState === 'FAILED'
+                                ? 'bg-red-50 text-red-700 ring-red-600/20'
+                                : 'bg-slate-100 text-slate-600 ring-slate-500/20'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-sm ${
+                            order.courierBookingState === 'BOOKED'
+                              ? 'bg-emerald-500'
+                              : order.courierBookingState === 'BOOKING'
+                                ? 'animate-pulse bg-blue-500'
+                                : order.courierBookingState === 'FAILED'
+                                  ? 'bg-red-500'
+                                  : 'bg-slate-400'
+                          }`}
+                        />
+
+                        {order.courierBookingState === 'BOOKED'
+                          ? 'Booked'
+                          : order.courierBookingState === 'BOOKING'
+                            ? 'Processing'
+                            : order.courierBookingState === 'FAILED'
+                              ? 'Failed'
+                              : 'Not Booked'}
+                      </span>
                     </td>
 
                     {/* NOTE */}
@@ -331,7 +364,6 @@ const CustomerContactTable = ({
                         {order.note || '-'}
                       </p>
                     </td>
-
                     {/* ACTIONS */}
                     <td
                       className="px-4 py-4 text-center"
@@ -489,6 +521,7 @@ const getOrderQuantity = (order: Order): number => {
 
 const getStatusClass = (status: OrderStatus): string => {
   const classes: Record<OrderStatus, string> = {
+    BOOKED: 'bg-cyan-50 text-cyan-700 border-cyan-200',
     PENDING: 'bg-amber-50 text-amber-700 border-amber-200',
     SHIPPED: 'bg-blue-50 text-blue-700 border-blue-200',
     DELIVERED: 'bg-green-50 text-green-700 border-green-200',
