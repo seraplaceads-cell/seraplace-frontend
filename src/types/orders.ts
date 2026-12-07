@@ -146,4 +146,5 @@ export interface UpdateOrderPayload {
   address?: string;
   note?: string | null;
   status?: OrderStatus;
+  isInsideDhaka?: boolean;
 }

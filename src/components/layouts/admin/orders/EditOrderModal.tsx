@@ -57,6 +57,7 @@ const EditOrderForm = ({
     thana: order.thana || '',
     address: order.address || '',
     status: order.status,
+    isInsideDhaka: order.isInsideDhaka,
   });
 
   const [isUpdating, setIsUpdating] = useState(false);
@@ -107,6 +108,7 @@ const EditOrderForm = ({
         thana: formData.thana.trim(),
         address: formData.address.trim(),
         status: formData.status,
+        isInsideDhaka: formData.isInsideDhaka,
       };
 
       const result = await updateOrder(order.id, payload);
@@ -274,6 +276,49 @@ const EditOrderForm = ({
                 <option value="CANCELLED">Cancelled</option>
                 <option value="PARTIAL">Partial</option>
               </select>
+            </div>
+            {/* DELIVERY LOCATION */}
+
+            <div>
+              <label className="text-sm font-medium">Delivery Location</label>
+
+              <div className="mt-2 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={isUpdating}
+                  onClick={() =>
+                    setFormData(prev => ({
+                      ...prev,
+                      isInsideDhaka: true,
+                    }))
+                  }
+                  className={`rounded-md border px-4 py-3 text-sm font-medium transition ${
+                    formData.isInsideDhaka
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border hover:bg-muted'
+                  }`}
+                >
+                  Inside Dhaka
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isUpdating}
+                  onClick={() =>
+                    setFormData(prev => ({
+                      ...prev,
+                      isInsideDhaka: false,
+                    }))
+                  }
+                  className={`rounded-md border px-4 py-3 text-sm font-medium transition ${
+                    !formData.isInsideDhaka
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border hover:bg-muted'
+                  }`}
+                >
+                  Outside Dhaka
+                </button>
+              </div>
             </div>
           </div>
 
