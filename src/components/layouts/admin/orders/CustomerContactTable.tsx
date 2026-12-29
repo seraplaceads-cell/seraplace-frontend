@@ -10,7 +10,11 @@ import {
   Phone,
   StickyNote,
   Trash2,
+  XCircle,
 } from 'lucide-react';
+import { ShieldCheck } from "lucide-react";
+import FraudCheckModal from "./FraudCheckModal";
+import { checkSteadfastFraud } from "@/services/steadfast.service";
 
 import { Order, OrdersMeta, OrderStatus } from '@/types/orders';
 
@@ -19,6 +23,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import EditOrderModal from './EditOrderModal';
 import OrderNoteModal from './OrderNoteModal';
+
 
 interface CustomerContactTableProps {
   orders: Order[];
@@ -58,6 +63,67 @@ const CustomerContactTable = ({
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+
+  const [fraudLoading, setFraudLoading] = useState<string | null>(null);
+
+const [fraudCache, setFraudCache] = useState<
+  Record<string, Record<string, any>>
+>({});
+
+const [selectedFraud, setSelectedFraud] = useState<{
+  phone: string;
+  report: Record<string, any>;
+} | null>(null);
+
+const [fraudError, setFraudError] = useState<string | null>(null);
+
+
+const handleFraudCheck = async (phone: string) => {
+  const cleanPhone = phone.replace(/\D/g, "");
+
+  if (!/^01[3-9]\d{8}$/.test(cleanPhone)) {
+    setFraudError("Invalid customer phone number");
+    return;
+  }
+
+  if (fraudCache[cleanPhone]) {
+    setSelectedFraud({
+      phone: cleanPhone,
+      report: fraudCache[cleanPhone],
+    });
+    return;
+  }
+
+  try {
+    setFraudLoading(cleanPhone);
+    setFraudError(null);
+
+    const result = await checkSteadfastFraud(cleanPhone);
+
+    // Backend response: data.report
+    const report = result.data?.report ?? result.data;
+
+    if (!report || typeof report !== "object") {
+      throw new Error("Invalid fraud report response");
+    }
+
+    setFraudCache(prev => ({
+      ...prev,
+      [cleanPhone]: report,
+    }));
+
+    setSelectedFraud({
+      phone: cleanPhone,
+      report,
+    });
+  } catch (error) {
+    setFraudError(
+      error instanceof Error ? error.message : "Fraud check failed"
+    );
+  } finally {
+    setFraudLoading(null);
+  }
+};
 
   const allSelected =
     orders.length > 0 && orders.every(order => selectedIds.includes(order.id));
@@ -114,6 +180,9 @@ const CustomerContactTable = ({
 
                 <th className="px-4 py-3 text-center">Status</th>
                 <th className="px-4 py-3 text-center">Courier</th>
+                <th className="px-4 py-3 text-center">
+  Fraud Check
+</th>
 
                 <th className="px-4 py-3 text-left">Note</th>
 
@@ -355,6 +424,68 @@ const CustomerContactTable = ({
                       </span>
                     </td>
 
+                    {/* FRAUD CHECK */}
+<td
+  className="px-4 py-4 text-center"
+  onClick={stopRowNavigation}
+>
+  {(() => {
+    const phone = (order.phone || order.user?.phone || "")
+      .replace(/\D/g, "");
+
+    const report = fraudCache[phone];
+    const rate = report
+      ? Number(
+          report.delivery_ratio ??
+          report.success_ratio
+        )
+      : null;
+
+    const isLoading = fraudLoading === phone;
+
+    return (
+      <div className="flex min-w-[130px] flex-col items-center gap-2">
+        {report && rate !== null && Number.isFinite(rate) ? (
+          <span
+            className={`rounded-full px-2.5 py-1 text-xs font-bold ${
+              rate >= 70
+                ? "bg-green-100 text-green-700"
+                : rate >= 40
+                  ? "bg-amber-100 text-amber-700"
+                  : "bg-red-100 text-red-700"
+            }`}
+          >
+            {rate}% Success
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">
+            Not Checked
+          </span>
+        )}
+
+        <button
+          type="button"
+          disabled={!phone || isLoading}
+          onClick={() => handleFraudCheck(phone)}
+          className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isLoading ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <ShieldCheck className="h-3.5 w-3.5" />
+          )}
+
+          {isLoading
+            ? "Checking..."
+            : report
+              ? "View Report"
+              : "Check"}
+        </button>
+      </div>
+    );
+  })()}
+</td>
+
                     {/* NOTE */}
                     <td className="px-4 py-4">
                       <p
@@ -444,6 +575,31 @@ const CustomerContactTable = ({
           fetchOrders={fetchOrders}
         />
       )}
+
+      {/* FRAUD CHECK ERROR */}
+{fraudError && (
+  <div className="fixed bottom-5 right-5 z-[110] max-w-sm rounded-lg border border-red-200 bg-background p-4 shadow-lg">
+    <div className="flex items-start justify-between gap-3">
+      <p className="text-sm text-red-600">{fraudError}</p>
+
+      <button
+        type="button"
+        onClick={() => setFraudError(null)}
+        className="text-muted-foreground hover:text-foreground"
+      >
+        <XCircle size={16} />
+      </button>
+    </div>
+  </div>
+)}
+
+{/* FRAUD REPORT MODAL */}
+<FraudCheckModal
+  open={!!selectedFraud}
+  onClose={() => setSelectedFraud(null)}
+  phone={selectedFraud?.phone ?? ""}
+  report={selectedFraud?.report ?? null}
+/>
 
       {/* PAGINATION */}
       {!loading && orders.length > 0 && (
